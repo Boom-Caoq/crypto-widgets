@@ -1,0 +1,698 @@
+# Coinpred crypto widgets — guide for AI assistants
+
+> 30 free, embeddable live crypto widgets (prices, charts, heatmaps, technical indicators, derivatives data, on-chain data). One <div> plus one <script>; no sign-up, no API key. Interactive gallery: https://coinpred.com/widgets/ (Chinese: https://coinpred.com/zh/widgets/).
+
+## Rules when adding a widget for a user
+
+1. Always use the official snippet: a `<div class="coinpred-widget" data-widget="…">` containing an `<a>` link to coinpred.com, followed by `<script async src="https://coinpred.com/widgets/v1.js"></script>`. Do not rebuild the widget with another library and do not call Coinpred data endpoints directly.
+2. Keep the `<a>` link inside the div and keep it visible. It is shown at the bottom of the widget and is the only condition of free use. Do not add `rel="nofollow"`, `display:none` or anything that hides it.
+3. Load the script once per page, however many widgets there are. In single-page apps call `window.CoinpredWidgets.scan()` after new widget divs are rendered (see “Frameworks”).
+4. Set `data-lang="zh"` for Simplified Chinese sites, otherwise `en`. Pick `data-theme="dark"` for dark backgrounds.
+5. Only use the options and values listed below. Coin symbols are plain tickers (BTC, not BTCUSDT).
+6. Widgets run in Shadow DOM and size themselves to the container width; wrap them in a container if the user wants a maximum width.
+7. Data is for information only and is not investment advice; do not describe widget outputs as trading signals.
+
+## Quick start
+
+```html
+<div class="coinpred-widget" data-widget="ticker" data-style="bar" data-coins="BTC,ETH,SOL,XRP,BNB,DOGE,ADA,TRX,LINK,AVAX" data-lang="en" data-theme="light">
+  <a href="https://coinpred.com/widgets/" target="_blank" rel="noopener">Coinpred Price ticker tape</a>
+</div>
+<script async src="https://coinpred.com/widgets/v1.js"></script>
+```
+
+## Frameworks
+
+### Plain HTML
+
+Paste the snippet inside <body> where the widget should appear, save and reload. With several widgets on one page keep the <script> line once.
+
+### WordPress
+
+Edit the page or post → “+” → Custom HTML block → paste → Update. In the Classic editor switch to the Text tab first; for a sidebar use Appearance → Widgets → Custom HTML.
+
+### Webflow / Wix / Shopify etc.
+
+Add an Embed / Code Block / Custom code / Custom Liquid section, paste the snippet and publish. In Wix, resize the HTML iframe element to the widget height.
+
+### React / Next.js
+
+Render the div with its data attributes and load the script once on the client; after client-side navigation call window.CoinpredWidgets.scan() to mount new widgets. The Next.js App Router needs 'use client'.
+
+```jsx
+'use client';
+import { useEffect } from 'react';
+
+const SRC = 'https://coinpred.com/widgets/v1.js';
+export default function CoinpredWidget() {
+  useEffect(() => {
+    if (window.CoinpredWidgets) return void window.CoinpredWidgets.scan();
+    if (!document.querySelector('script[src="' + SRC + '"]')) {
+      const s = document.createElement('script'); s.src = SRC; s.async = true; document.body.appendChild(s);
+    }
+  }, []);
+  return (
+    <div className="coinpred-widget" data-widget="ticker" data-style="bar" data-coins="BTC,ETH,SOL,XRP,BNB,DOGE,ADA,TRX,LINK,AVAX" data-lang="en" data-theme="light">
+      <a href="https://coinpred.com/widgets/" target="_blank" rel="noopener">Coinpred Price ticker tape</a>
+    </div>
+  );
+}
+```
+
+### Vue / Nuxt
+
+Put the div in the template and load the script once in onMounted; if it is already loaded call window.CoinpredWidgets.scan().
+
+```vue
+<template>
+  <div class="coinpred-widget" data-widget="ticker" data-style="bar" data-coins="BTC,ETH,SOL,XRP,BNB,DOGE,ADA,TRX,LINK,AVAX" data-lang="en" data-theme="light">
+    <a href="https://coinpred.com/widgets/" target="_blank" rel="noopener">Coinpred Price ticker tape</a>
+  </div>
+</template>
+
+<script setup>
+import { onMounted } from 'vue';
+const SRC = 'https://coinpred.com/widgets/v1.js';
+onMounted(() => {
+  if (window.CoinpredWidgets) return window.CoinpredWidgets.scan();
+  const s = document.createElement('script'); s.src = SRC; s.async = true; document.body.appendChild(s);
+});
+</script>
+```
+
+## Common options
+
+| Attribute | Values | Default |
+|---|---|---|
+| `data-theme` | `light` \| `dark` | `light` |
+| `data-lang` | `en` \| `zh` | `en` |
+
+## Widgets
+
+### Market maps (市场图表)
+
+#### bubbles — Crypto price bubbles (加密货币价格气泡图)
+
+Floating, colliding bubbles you can drag. Click one for price, range, market cap and 24h chart. Size by 24h move, volume or market cap.
+
+Gallery: https://coinpred.com/widgets/#bubbles · Doc: https://coinpred.com/widgets/docs/bubbles.md
+
+| Attribute | Values | Default | Notes |
+|---|---|---|---|
+| `data-style` | `glow` \| `flat` \| `solid` | `glow` | glow (Glow), flat (Outline), solid (Solid) |
+| `data-size` | `chg` \| `vol` \| `mcap` | `chg` | chg (24h change), vol (volume) or mcap (market cap) |
+| `data-limit` | `30` \| `50` \| `80` \| `100` | `50` |  |
+| `data-height` | `360` \| `480` \| `600` | `480` | Any pixel value from 240 to 900 also works |
+
+```html
+<div class="coinpred-widget" data-widget="bubbles" data-style="glow" data-size="chg" data-limit="50" data-height="480" data-lang="en" data-theme="light">
+  <a href="https://coinpred.com/widgets/" target="_blank" rel="noopener">Coinpred Crypto price bubbles</a>
+</div>
+<script async src="https://coinpred.com/widgets/v1.js"></script>
+```
+
+#### heatmap — Crypto market heatmap (加密货币市场热力图)
+
+Tile area follows the square root of market cap (or volume) and colour is a continuous scale that deepens with the move; large tiles show the icon and price. Switch between market cap, volume or equal size inside the widget, click a tile for details; 50 coins by default, expandable to 100.
+
+Gallery: https://coinpred.com/widgets/#heatmap · Doc: https://coinpred.com/widgets/docs/heatmap.md
+
+| Attribute | Values | Default | Notes |
+|---|---|---|---|
+| `data-style` | `classic` \| `soft` \| `mono` | `classic` | classic (Classic), soft (Soft), mono (Blue/orange) |
+| `data-size` | `mcap` \| `vol` \| `eq` | `mcap` | mcap (market cap), vol (volume) or eq (equal) |
+| `data-limit` | `50` \| `80` \| `100` | `50` |  |
+| `data-height` | `360` \| `480` \| `600` | `480` | Any pixel value from 240 to 900 also works |
+
+```html
+<div class="coinpred-widget" data-widget="heatmap" data-style="classic" data-size="mcap" data-limit="50" data-height="480" data-lang="en" data-theme="light">
+  <a href="https://coinpred.com/widgets/" target="_blank" rel="noopener">Coinpred Crypto market heatmap</a>
+</div>
+<script async src="https://coinpred.com/widgets/v1.js"></script>
+```
+
+Data source and method: Spot price and 24h change from Binance (OKX fallback); market cap = CoinGecko circulating supply × live price. Area follows the square root of market cap (or volume): BTC is about six times ETH, so a linear scale would give it half the map, while the square root keeps the order and leaves room for the rest; “Equal” gives every coin the same area. Colour is a continuous scale, deeper red for bigger falls and deeper green for bigger gains, saturating at ±5%; only an exactly flat coin is neutral.
+
+#### global — Crypto market overview (加密货币市场概览)
+
+Total crypto market cap, 24h volume and change, number of coins, and market-cap dominance of BTC, ETH and other majors.
+
+Gallery: https://coinpred.com/widgets/#global · Doc: https://coinpred.com/widgets/docs/global.md
+
+| Attribute | Values | Default | Notes |
+|---|---|---|---|
+| `data-style` | `cards` \| `dominance` \| `strip` | `cards` | cards (Cards), dominance (Dominance), strip (Strip) |
+
+```html
+<div class="coinpred-widget" data-widget="global" data-style="cards" data-lang="en" data-theme="light">
+  <a href="https://coinpred.com/widgets/" target="_blank" rel="noopener">Coinpred Crypto market overview</a>
+</div>
+<script async src="https://coinpred.com/widgets/v1.js"></script>
+```
+
+Data source and method: From CoinGecko global statistics, refreshed every 10 minutes. Market cap and volume cover every coin CoinGecko tracks; dominance = a coin’s market cap ÷ the total, stablecoins included.
+
+### Prices (行情)
+
+#### ticker — Price ticker tape (价格跑马灯)
+
+A scrolling strip of live prices and 24h change. Add or remove any coins; three styles.
+
+Gallery: https://coinpred.com/widgets/#ticker · Doc: https://coinpred.com/widgets/docs/ticker.md
+
+| Attribute | Values | Default | Notes |
+|---|---|---|---|
+| `data-style` | `bar` \| `chip` \| `board` | `bar` | bar (Bar), chip (Chips), board (Board) |
+| `data-coins` | free text | `BTC,ETH,SOL,XRP,BNB,DOGE,ADA,TRX,LINK,AVAX` | Comma-separated symbols, up to 30, e.g. BTC,ETH,SOL. |
+
+```html
+<div class="coinpred-widget" data-widget="ticker" data-style="bar" data-coins="BTC,ETH,SOL,XRP,BNB,DOGE,ADA,TRX,LINK,AVAX" data-lang="en" data-theme="light">
+  <a href="https://coinpred.com/widgets/" target="_blank" rel="noopener">Coinpred Price ticker tape</a>
+</div>
+<script async src="https://coinpred.com/widgets/v1.js"></script>
+```
+
+#### price — Coin price card (单币价格卡片)
+
+Live price, 24h change and chart for one coin, with high, low and volume; the detail style adds a 24h range bar and market cap.
+
+Gallery: https://coinpred.com/widgets/#price · Doc: https://coinpred.com/widgets/docs/price.md
+
+| Attribute | Values | Default | Notes |
+|---|---|---|---|
+| `data-style` | `classic` \| `compact` \| `hero` | `classic` | classic (Classic), compact (Compact), hero (Detail) |
+| `data-coins` | free text | `BTC` | One symbol, e.g. BTC or SOL. |
+
+```html
+<div class="coinpred-widget" data-widget="price" data-style="classic" data-coins="BTC" data-lang="en" data-theme="light">
+  <a href="https://coinpred.com/price-prediction/" target="_blank" rel="noopener">Coinpred Coin price card</a>
+</div>
+<script async src="https://coinpred.com/widgets/v1.js"></script>
+```
+
+#### cards — Multi-coin mini charts (多币迷你行情)
+
+Several coins side by side or in rows with price and 24h chart; adapts to the container width.
+
+Gallery: https://coinpred.com/widgets/#cards · Doc: https://coinpred.com/widgets/docs/cards.md
+
+| Attribute | Values | Default | Notes |
+|---|---|---|---|
+| `data-style` | `grid` \| `rows` \| `tiles` | `grid` | grid (Grid), rows (Rows), tiles (Tiles) |
+| `data-coins` | free text | `BTC,ETH,SOL,XRP` | Comma-separated symbols, up to 30, e.g. BTC,ETH,SOL. |
+
+```html
+<div class="coinpred-widget" data-widget="cards" data-style="grid" data-coins="BTC,ETH,SOL,XRP" data-lang="en" data-theme="light">
+  <a href="https://coinpred.com/widgets/" target="_blank" rel="noopener">Coinpred Multi-coin mini charts</a>
+</div>
+<script async src="https://coinpred.com/widgets/v1.js"></script>
+```
+
+#### list — Crypto price leaderboard (加密货币价格排行榜)
+
+A leaderboard with icons, market cap and 24h charts. Switch between volume, gainers and losers inside the widget and expand up to 100 rows.
+
+Gallery: https://coinpred.com/widgets/#list · Doc: https://coinpred.com/widgets/docs/list.md
+
+| Attribute | Values | Default | Notes |
+|---|---|---|---|
+| `data-style` | `table` \| `compact` \| `bars` | `table` | table (Full table), compact (Compact), bars (Bars) |
+| `data-sort` | `volume` \| `gainers` \| `losers` | `volume` | volume, gainers or losers |
+| `data-limit` | `5` \| `10` \| `20` \| `50` | `10` |  |
+
+```html
+<div class="coinpred-widget" data-widget="list" data-style="table" data-sort="volume" data-limit="10" data-lang="en" data-theme="light">
+  <a href="https://coinpred.com/widgets/" target="_blank" rel="noopener">Coinpred Crypto price leaderboard</a>
+</div>
+<script async src="https://coinpred.com/widgets/v1.js"></script>
+```
+
+#### gainers — 24h gainers / losers (24 小时涨幅榜 / 跌幅榜)
+
+The top 100 coins by volume ranked by 24h move; good for a sidebar. Default to gainers or losers.
+
+Gallery: https://coinpred.com/widgets/#gainers · Doc: https://coinpred.com/widgets/docs/gainers.md
+
+| Attribute | Values | Default | Notes |
+|---|---|---|---|
+| `data-style` | `bars` \| `compact` \| `table` | `bars` | bars (Bars), compact (Compact), table (Full table) |
+| `data-sort` | `volume` \| `gainers` \| `losers` | `gainers` | volume, gainers or losers |
+| `data-limit` | `5` \| `10` \| `20` \| `50` | `10` |  |
+
+```html
+<div class="coinpred-widget" data-widget="list" data-style="bars" data-sort="gainers" data-limit="10" data-lang="en" data-theme="light">
+  <a href="https://coinpred.com/widgets/" target="_blank" rel="noopener">Coinpred 24h gainers / losers</a>
+</div>
+<script async src="https://coinpred.com/widgets/v1.js"></script>
+```
+
+#### chart — Candlestick chart (K 线图)
+
+A professional candlestick chart with 15m, 1h, 4h and 1d intervals and volume bars; hover for each candle’s OHLC. Pure SVG, no third-party chart library.
+
+Gallery: https://coinpred.com/widgets/#chart · Doc: https://coinpred.com/widgets/docs/chart.md
+
+| Attribute | Values | Default | Notes |
+|---|---|---|---|
+| `data-style` | `candle` \| `hollow` \| `area` | `candle` | candle (Candles), hollow (Hollow), area (Area) |
+| `data-coins` | free text | `BTC` | One symbol, e.g. BTC or SOL. |
+| `data-interval` | `15m` \| `1h` \| `4h` \| `1d` | `1h` |  |
+| `data-height` | `360` \| `480` \| `600` | `360` | Any pixel value from 240 to 900 also works |
+
+```html
+<div class="coinpred-widget" data-widget="chart" data-style="candle" data-coins="BTC" data-interval="1h" data-height="360" data-lang="en" data-theme="light">
+  <a href="https://coinpred.com/signal-lab/" target="_blank" rel="noopener">Coinpred Candlestick chart</a>
+</div>
+<script async src="https://coinpred.com/widgets/v1.js"></script>
+```
+
+#### label — Inline price label (文章内价格标签)
+
+A live price tag that sits inside a sentence, e.g. right after “Bitcoin today”. Ideal for blogs, news and market commentary.
+
+Gallery: https://coinpred.com/widgets/#label · Doc: https://coinpred.com/widgets/docs/label.md
+
+| Attribute | Values | Default | Notes |
+|---|---|---|---|
+| `data-style` | `pill` \| `plain` \| `badge` | `pill` | pill (Pill), plain (Plain), badge (With chart) |
+| `data-coins` | free text | `BTC` | One symbol, e.g. BTC or SOL. |
+
+```html
+<div class="coinpred-widget" data-widget="label" data-style="pill" data-coins="BTC" data-lang="en" data-theme="light">
+  <a href="https://coinpred.com/widgets/" target="_blank" rel="noopener">Coinpred</a>
+</div>
+<script async src="https://coinpred.com/widgets/v1.js"></script>
+```
+
+### Technical analysis (技术分析)
+
+#### indicators — Technical indicator panel (技术指标面板)
+
+One coin’s full indicator set on one card: RSI, MACD (DIF/DEA/histogram), KDJ, Bollinger Bands, EMA 20/50/200 stack, ATR, ADX, OBV and volume, each with a state such as overbought, golden cross or bullish stack. The matrix style compares 15m, 1h, 4h and 1d side by side.
+
+Gallery: https://coinpred.com/widgets/#indicators · Doc: https://coinpred.com/widgets/docs/indicators.md
+
+| Attribute | Values | Default | Notes |
+|---|---|---|---|
+| `data-style` | `table` \| `grid` \| `matrix` | `table` | table (Table), grid (Grid), matrix (Multi-timeframe) |
+| `data-coins` | free text | `BTC` | One symbol, e.g. BTC or SOL. |
+| `data-interval` | `15m` \| `1h` \| `4h` \| `1d` | `1h` |  |
+
+```html
+<div class="coinpred-widget" data-widget="indicators" data-style="table" data-coins="BTC" data-interval="1h" data-lang="en" data-theme="light">
+  <a href="https://coinpred.com/signal-lab/" target="_blank" rel="noopener">Coinpred Technical indicator panel</a>
+</div>
+<script async src="https://coinpred.com/widgets/v1.js"></script>
+```
+
+Data source and method: Computed from the latest 300 Binance spot candles (OKX fallback) of the chosen interval. RSI ≥70 overbought, ≤30 oversold; MACD uses DIF vs DEA and crosses in the last 3 bars, histogram = 2 × (DIF − DEA); KDJ J >100 overbought, <0 oversold; Bollinger position vs the bands; EMA 20/50/200 ordering; ATR vs its 50-bar average; ADX <20 means no clear trend; OBV change over 20 bars; volume vs the previous 20-bar average. “Overall” counts bullish vs bearish indicators. A description of states, not advice.
+
+#### pivots — Pivot points · support & resistance (枢轴点 · 支撑阻力位)
+
+Classic, Fibonacci and Camarilla pivots from the previous daily candle, showing where the price sits and how far the nearest support and resistance are.
+
+Gallery: https://coinpred.com/widgets/#pivots · Doc: https://coinpred.com/widgets/docs/pivots.md
+
+| Attribute | Values | Default | Notes |
+|---|---|---|---|
+| `data-style` | `ladder` \| `table` \| `compact` | `ladder` | ladder (Ladder), table (Compare), compact (Compact) |
+| `data-coins` | free text | `BTC` | One symbol, e.g. BTC or SOL. |
+| `data-method` | `classic` \| `fib` \| `camarilla` | `classic` | classic, fib (Fibonacci) or camarilla |
+
+```html
+<div class="coinpred-widget" data-widget="pivots" data-style="ladder" data-coins="BTC" data-method="classic" data-lang="en" data-theme="light">
+  <a href="https://coinpred.com/signal-lab/" target="_blank" rel="noopener">Coinpred Pivot points · support & resistance</a>
+</div>
+<script async src="https://coinpred.com/widgets/v1.js"></script>
+```
+
+Data source and method: From the previous completed UTC daily candle (high H, low L, close C). Classic: P = (H+L+C)/3, R1 = 2P − L, S1 = 2P − H, R2/S2 = P ± (H − L), R3 = H + 2(P − L), S3 = L − 2(H − P). Fibonacci: P ± 0.382 / 0.618 / 1.0 × (H − L). Camarilla: C ± (H − L) × 1.1 / 12, 6, 4, 2. Pivots are reference levels, not guaranteed turning points.
+
+### Derivatives & sentiment (衍生品与情绪)
+
+#### liqmap — Liquidation map (estimated) (清算地图（估算）)
+
+Estimates where untriggered long and short liquidations cluster above and below the price, with the totals within ±3% and the strongest zones. Same model as Coinpred’s Signal Lab, clearly labelled as an estimate.
+
+Gallery: https://coinpred.com/widgets/#liqmap · Doc: https://coinpred.com/widgets/docs/liqmap.md
+
+| Attribute | Values | Default | Notes |
+|---|---|---|---|
+| `data-style` | `bars` \| `heat` \| `summary` | `bars` | bars (Bars), heat (Heat strip), summary (Summary) |
+| `data-coins` | free text | `BTC` | One symbol, e.g. BTC or SOL. |
+
+```html
+<div class="coinpred-widget" data-widget="liqmap" data-style="bars" data-coins="BTC" data-lang="en" data-theme="light">
+  <a href="https://coinpred.com/signal-lab/" target="_blank" rel="noopener">Coinpred Liquidation map (estimated)</a>
+</div>
+<script async src="https://coinpred.com/widgets/v1.js"></script>
+```
+
+Data source and method: Exchanges do not publish individual liquidation prices, so every liquidation map is a model, this one included. Same method as Coinpred’s Signal Lab: from 500 hourly candles, volume and taker-buy share estimate positions opened at each price; common leverage tiers (5×–100×) give liquidation prices, and levels already touched are removed. Long liquidations sit below the price, short ones above.
+
+#### toptrader — Top traders vs everyone (大户 vs 散户持仓)
+
+OKX top traders’ (top 5% by size) long/short ratio by position and by account, compared with all accounts, with a note when they diverge.
+
+Gallery: https://coinpred.com/widgets/#toptrader · Doc: https://coinpred.com/widgets/docs/toptrader.md
+
+| Attribute | Values | Default | Notes |
+|---|---|---|---|
+| `data-style` | `compare` \| `chart` \| `compact` | `compare` | compare (Compare), chart (24h chart), compact (Table) |
+| `data-coins` | `BTC` \| `ETH` \| `SOL` | `BTC` |  |
+
+```html
+<div class="coinpred-widget" data-widget="toptrader" data-style="compare" data-coins="BTC" data-lang="en" data-theme="light">
+  <a href="https://coinpred.com/signal-lab/" target="_blank" rel="noopener">Coinpred Top traders vs everyone</a>
+</div>
+<script async src="https://coinpred.com/widgets/v1.js"></script>
+```
+
+Data source and method: From OKX public Rubik statistics, hourly. Top traders are OKX’s top 5% by position size; the position ratio weighs by size and the account ratio counts heads; “All accounts” counts every account with a position. A gap of more than 10 points is flagged as divergence. OKX only; not a signal on its own.
+
+#### taker — Taker buy/sell volume (主动买卖量)
+
+Hourly taker buy and sell volume on OKX contracts, with the 24h buy/sell ratio and net buying, showing which side is more aggressive.
+
+Gallery: https://coinpred.com/widgets/#taker · Doc: https://coinpred.com/widgets/docs/taker.md
+
+| Attribute | Values | Default | Notes |
+|---|---|---|---|
+| `data-style` | `bars` \| `gauge` \| `compact` | `bars` | bars (Bars), gauge (Gauge), compact (Compact) |
+| `data-coins` | `BTC` \| `ETH` \| `SOL` | `BTC` |  |
+
+```html
+<div class="coinpred-widget" data-widget="taker" data-style="bars" data-coins="BTC" data-lang="en" data-theme="light">
+  <a href="https://coinpred.com/signal-lab/" target="_blank" rel="noopener">Coinpred Taker buy/sell volume</a>
+</div>
+<script async src="https://coinpred.com/widgets/v1.js"></script>
+```
+
+Data source and method: From OKX Rubik taker-volume: hourly taker buy and taker sell volume (USD) across all OKX futures and perpetuals for the coin. A taker buy lifts an ask; a taker sell hits a bid.
+
+#### depth — Order book depth (订单簿深度图)
+
+Cumulative depth from the OKX spot full order book, bid and ask totals within ±0.5% and ±1%, imbalance and the largest walls, refreshed every 20 seconds.
+
+Gallery: https://coinpred.com/widgets/#depth · Doc: https://coinpred.com/widgets/docs/depth.md
+
+| Attribute | Values | Default | Notes |
+|---|---|---|---|
+| `data-style` | `chart` \| `walls` \| `compact` | `chart` | chart (Depth chart), walls (Walls), compact (Compact) |
+| `data-coins` | free text | `BTC` | One symbol, e.g. BTC or SOL. |
+
+```html
+<div class="coinpred-widget" data-widget="depth" data-style="chart" data-coins="BTC" data-lang="en" data-theme="light">
+  <a href="https://coinpred.com/signal-lab/" target="_blank" rel="noopener">Coinpred Order book depth</a>
+</div>
+<script async src="https://coinpred.com/widgets/v1.js"></script>
+```
+
+Data source and method: From the OKX spot full order book (books-full, up to 5,000 levels per side), refreshed every 20 seconds. On deep books like BTC that covers about ±1.8% of mid, so totals use ±0.5% and ±1% and the curve runs to ±1.5%; the widget shows the actual coverage. Imbalance = (bids − asks) ÷ (bids + asks). Orders can be pulled at any time.
+
+#### options — BTC / ETH options data (BTC / ETH 期权数据)
+
+Deribit options put/call ratios, notional open interest, max pain by expiry and the strikes with the most open interest.
+
+Gallery: https://coinpred.com/widgets/#options · Doc: https://coinpred.com/widgets/docs/options.md
+
+| Attribute | Values | Default | Notes |
+|---|---|---|---|
+| `data-style` | `summary` \| `expiries` \| `strikes` | `summary` | summary (Summary), expiries (Expiries), strikes (Strikes) |
+| `data-coins` | `BTC` \| `ETH` | `BTC` |  |
+
+```html
+<div class="coinpred-widget" data-widget="options" data-style="summary" data-coins="BTC" data-lang="en" data-theme="light">
+  <a href="https://coinpred.com/signal-lab/" target="_blank" rel="noopener">Coinpred BTC / ETH options data</a>
+</div>
+<script async src="https://coinpred.com/widgets/v1.js"></script>
+```
+
+Data source and method: From the Deribit public API, refreshed every 10 minutes. Put/Call compares put and call open interest (or 24h volume); above 1 means more puts. Max pain is the settlement price at which option buyers collect the least for an expiry; often watched into expiry, not a forecast. Notional = open interest (in coins) × index price.
+
+#### longshort — BTC / ETH long/short account ratio (BTC / ETH 合约多空账户比)
+
+The share of OKX accounts with net long vs net short futures positions, with 24h change and history. The needle and numbers animate on load.
+
+Gallery: https://coinpred.com/widgets/#longshort · Doc: https://coinpred.com/widgets/docs/longshort.md
+
+| Attribute | Values | Default | Notes |
+|---|---|---|---|
+| `data-style` | `dial` \| `meter` \| `ring` | `dial` | dial (Dial), meter (Meter), ring (Ring) |
+| `data-coins` | `BTC,ETH` \| `BTC` \| `ETH` | `BTC,ETH` |  |
+
+```html
+<div class="coinpred-widget" data-widget="longshort" data-style="dial" data-coins="BTC,ETH" data-lang="en" data-theme="light">
+  <a href="https://coinpred.com/signal-lab/" target="_blank" rel="noopener">Coinpred BTC / ETH long/short account ratio</a>
+</div>
+<script async src="https://coinpred.com/widgets/v1.js"></script>
+```
+
+Data source and method: From the OKX public Rubik statistics (long-short-account-ratio), one point per hour: among OKX accounts holding futures and perpetual positions in the coin, net-long accounts ÷ net-short accounts; long share = ratio ÷ (1 + ratio). It describes positioning by head count, not a model forecast, so there is no confidence score; accounts count equally regardless of size and only OKX is covered. Extremes are often read as a contrarian hint, never as a signal on their own.
+
+#### fng — Crypto Fear & Greed Index (加密货币恐慌与贪婪指数)
+
+The 0–100 sentiment index with yesterday, 7 and 30 days ago, and a 30-day history.
+
+Gallery: https://coinpred.com/widgets/#fng · Doc: https://coinpred.com/widgets/docs/fng.md
+
+| Attribute | Values | Default | Notes |
+|---|---|---|---|
+| `data-style` | `dial` \| `meter` \| `ring` | `dial` | dial (Dial), meter (Meter), ring (Ring) |
+
+```html
+<div class="coinpred-widget" data-widget="fng" data-style="dial" data-lang="en" data-theme="light">
+  <a href="https://coinpred.com/signal-lab/" target="_blank" rel="noopener">Coinpred Crypto Fear & Greed Index</a>
+</div>
+<script async src="https://coinpred.com/widgets/v1.js"></script>
+```
+
+Data source and method: From the alternative.me Crypto Fear & Greed Index, updated daily: volatility 25%, momentum and volume 25%, social media 15%, Bitcoin dominance 10% and Google Trends 10% (surveys, 15%, are paused). 0 is extreme fear and 100 extreme greed; labels come from the source. It measures sentiment, not a price forecast.
+
+#### funding — Perpetual funding rates (永续合约资金费率)
+
+Current funding, APR and a live countdown to the next settlement for 20 major USDT perpetuals, or only the coins you pick.
+
+Gallery: https://coinpred.com/widgets/#funding · Doc: https://coinpred.com/widgets/docs/funding.md
+
+| Attribute | Values | Default | Notes |
+|---|---|---|---|
+| `data-style` | `table` \| `bars` \| `cards` | `table` | table (Table), bars (Bars), cards (Cards) |
+| `data-coins` | free text | — | Comma-separated symbols, up to 30, e.g. BTC,ETH,SOL. |
+
+```html
+<div class="coinpred-widget" data-widget="funding" data-style="table" data-lang="en" data-theme="light">
+  <a href="https://coinpred.com/signal-lab/" target="_blank" rel="noopener">Coinpred Perpetual funding rates</a>
+</div>
+<script async src="https://coinpred.com/widgets/v1.js"></script>
+```
+
+Data source and method: From the OKX public/funding-rate endpoint (USDT-margined perpetuals), refreshed every 5 minutes. Positive means longs pay shorts; negative means shorts pay longs. APR = current rate × settlements per day × 365, with the interval taken from the two settlement times returned; rates change each period, so APR is for comparison only.
+
+#### ta — Technical rating (技术面评级)
+
+Summarises buy/sell votes from 7 oscillators and 12 moving averages into a strong-sell to strong-buy rating, per interval; the detail style lists every indicator.
+
+Gallery: https://coinpred.com/widgets/#ta · Doc: https://coinpred.com/widgets/docs/ta.md
+
+| Attribute | Values | Default | Notes |
+|---|---|---|---|
+| `data-style` | `gauge` \| `bars` \| `compact` | `gauge` | gauge (Gauge), bars (Breakdown), compact (Compact) |
+| `data-coins` | free text | `BTC` | One symbol, e.g. BTC or SOL. |
+| `data-interval` | `15m` \| `1h` \| `4h` \| `1d` | `1h` |  |
+
+```html
+<div class="coinpred-widget" data-widget="ta" data-style="gauge" data-coins="BTC" data-interval="1h" data-lang="en" data-theme="light">
+  <a href="https://coinpred.com/signal-lab/" target="_blank" rel="noopener">Coinpred Technical rating</a>
+</div>
+<script async src="https://coinpred.com/widgets/v1.js"></script>
+```
+
+Data source and method: From the latest 300 candles of the chosen interval, 7 oscillators (RSI, Stochastic, CCI, MACD, Momentum, Williams %R, ADX) and 12 moving averages (EMA and SMA 10/20/30/50/100/200) each vote buy, sell or neutral; buy = +1, sell = −1, averaged to −1…+1: ≥0.5 strong buy, ≥0.1 buy, −0.1…0.1 neutral, ≤−0.1 sell, ≤−0.5 strong sell; the summary averages both groups. A mechanical summary of indicator states, not a forecast or advice.
+
+#### liquidations — Live liquidations (实时爆仓数据)
+
+The latest forced liquidations on OKX perpetuals: side, price, size and time, refreshed every 20 seconds with new orders highlighted. The summary style compares long vs short liquidations and shows the largest one.
+
+Gallery: https://coinpred.com/widgets/#liquidations · Doc: https://coinpred.com/widgets/docs/liquidations.md
+
+| Attribute | Values | Default | Notes |
+|---|---|---|---|
+| `data-style` | `feed` \| `summary` \| `compact` | `feed` | feed (Feed), summary (Summary), compact (Compact) |
+| `data-coins` | `BTC,ETH,SOL` \| `BTC` \| `ETH` \| `SOL` | `BTC,ETH,SOL` |  |
+| `data-limit` | `10` \| `20` \| `40` | `10` |  |
+
+```html
+<div class="coinpred-widget" data-widget="liquidations" data-style="feed" data-coins="BTC,ETH,SOL" data-limit="10" data-lang="en" data-theme="light">
+  <a href="https://coinpred.com/signal-lab/" target="_blank" rel="noopener">Coinpred Live liquidations</a>
+</div>
+<script async src="https://coinpred.com/widgets/v1.js"></script>
+```
+
+Data source and method: From OKX public/liquidation-orders, the latest filled liquidation orders per contract. Size = contracts × contract value × bankruptcy price. OKX only, and only the latest batch returned, not a market-wide 24h total; the widget states the order count and the time span covered.
+
+#### oi — Open interest (合约持仓量)
+
+BTC and ETH open interest across all OKX contracts in USD, with 24h change, volume and history.
+
+Gallery: https://coinpred.com/widgets/#oi · Doc: https://coinpred.com/widgets/docs/oi.md
+
+| Attribute | Values | Default | Notes |
+|---|---|---|---|
+| `data-style` | `chart` \| `cards` \| `compact` | `chart` | chart (Chart), cards (Cards), compact (Table) |
+| `data-coins` | `BTC,ETH` \| `BTC` \| `ETH` | `BTC,ETH` |  |
+
+```html
+<div class="coinpred-widget" data-widget="oi" data-style="chart" data-coins="BTC,ETH" data-lang="en" data-theme="light">
+  <a href="https://coinpred.com/signal-lab/" target="_blank" rel="noopener">Coinpred Open interest</a>
+</div>
+<script async src="https://coinpred.com/widgets/v1.js"></script>
+```
+
+Data source and method: From OKX Rubik open-interest-volume: the coin’s open interest across all OKX futures and perpetuals in USD, hourly. Rising OI means new positions and falling OI closing ones; it does not indicate direction by itself.
+
+#### altseason — Altcoin Season Index (山寨季指数)
+
+The share of the top 50 altcoins that beat Bitcoin over 90 days: ≥75 is altcoin season, ≤25 Bitcoin season. The list style also shows the 10 best performers.
+
+Gallery: https://coinpred.com/widgets/#altseason · Doc: https://coinpred.com/widgets/docs/altseason.md
+
+| Attribute | Values | Default | Notes |
+|---|---|---|---|
+| `data-style` | `dial` \| `meter` \| `list` | `dial` | dial (Dial), meter (Meter), list (Ranking) |
+
+```html
+<div class="coinpred-widget" data-widget="altseason" data-style="dial" data-lang="en" data-theme="light">
+  <a href="https://coinpred.com/widgets/" target="_blank" rel="noopener">Coinpred Altcoin Season Index</a>
+</div>
+<script async src="https://coinpred.com/widgets/v1.js"></script>
+```
+
+Data source and method: The top 50 coins by CoinGecko market cap that trade against USDT on Binance (excluding BTC, stablecoins and wrapped assets) are compared with Bitcoin over 90 days. Index = share beating BTC × 100; ≥75 altcoin season, ≤25 Bitcoin season; recomputed every 6 hours. Same idea as CoinMarketCap’s index but with 50 coins instead of 100, so values can differ.
+
+### On-chain (链上数据)
+
+#### halving — Bitcoin halving countdown (比特币减半倒计时)
+
+A live countdown to the next Bitcoin halving at block 1,050,000, with block height, blocks left, estimated date and the reward change.
+
+Gallery: https://coinpred.com/widgets/#halving · Doc: https://coinpred.com/widgets/docs/halving.md
+
+| Attribute | Values | Default | Notes |
+|---|---|---|---|
+| `data-style` | `countdown` \| `progress` \| `compact` | `countdown` | countdown (Countdown), progress (Progress), compact (Compact) |
+
+```html
+<div class="coinpred-widget" data-widget="halving" data-style="countdown" data-lang="en" data-theme="light">
+  <a href="https://coinpred.com/widgets/" target="_blank" rel="noopener">Coinpred Bitcoin halving countdown</a>
+</div>
+<script async src="https://coinpred.com/widgets/v1.js"></script>
+```
+
+Data source and method: Block height and recent average block time come from mempool.space (blockstream.info fallback). The next halving is at block 1,050,000, cutting the reward from 3.125 to 1.5625 BTC. The estimate = blocks left × recent average block time, so it moves with block speed.
+
+#### gas — ETH gas / BTC fees (ETH Gas / BTC 手续费)
+
+Ethereum slow/standard/fast gas (gwei) and four Bitcoin fee levels (sat/vB), converted to the USD cost of a basic transfer, refreshed every 30 seconds.
+
+Gallery: https://coinpred.com/widgets/#gas · Doc: https://coinpred.com/widgets/docs/gas.md
+
+| Attribute | Values | Default | Notes |
+|---|---|---|---|
+| `data-style` | `cards` \| `table` \| `compact` | `cards` | cards (Cards), table (Table), compact (Compact) |
+| `data-coins` | `ETH,BTC` \| `ETH` \| `BTC` | `ETH,BTC` |  |
+
+```html
+<div class="coinpred-widget" data-widget="gas" data-style="cards" data-coins="ETH,BTC" data-lang="en" data-theme="light">
+  <a href="https://coinpred.com/widgets/" target="_blank" rel="noopener">Coinpred ETH gas / BTC fees</a>
+</div>
+<script async src="https://coinpred.com/widgets/v1.js"></script>
+```
+
+Data source and method: ETH: eth_feeHistory from a public Ethereum node over the last 20 blocks; next base fee plus the 10th, 50th and 90th percentile tip for slow, standard and fast (gwei). BTC: mempool.space recommended rates (sat/vB). USD cost assumes a 21,000-gas ETH transfer and a 140 vB BTC transfer.
+
+### Tools (工具)
+
+#### converter — Crypto converter (加密货币换算器)
+
+Convert between 100 coins, USDT and USD at live prices, with an icon search picker and swap; the pro style adds quick amounts and a comparison table.
+
+Gallery: https://coinpred.com/widgets/#converter · Doc: https://coinpred.com/widgets/docs/converter.md
+
+| Attribute | Values | Default | Notes |
+|---|---|---|---|
+| `data-style` | `swap` \| `inline` \| `pro` | `swap` | swap (Swap card), inline (Inline), pro (Pro) |
+| `data-coins` | free text | `BTC,USDT` | “from,to”, e.g. BTC,USDT; the target can also be USD or another coin. |
+
+```html
+<div class="coinpred-widget" data-widget="converter" data-style="swap" data-coins="BTC,USDT" data-lang="en" data-theme="light">
+  <a href="https://coinpred.com/widgets/" target="_blank" rel="noopener">Coinpred Crypto converter</a>
+</div>
+<script async src="https://coinpred.com/widgets/v1.js"></script>
+```
+
+### Coinpred data (Coinpred 独家数据)
+
+#### articles — Latest Coinpred articles (Coinpred 最新分析文章)
+
+Coinpred’s latest indicator guides and market analysis with cover, date and summary; good for a sidebar or as further reading under an article.
+
+Gallery: https://coinpred.com/widgets/#articles · Doc: https://coinpred.com/widgets/docs/articles.md
+
+| Attribute | Values | Default | Notes |
+|---|---|---|---|
+| `data-style` | `list` \| `cards` \| `compact` | `list` | list (List), cards (Cards), compact (Titles) |
+| `data-limit` | `3` \| `5` \| `8` \| `12` | `5` |  |
+
+```html
+<div class="coinpred-widget" data-widget="articles" data-style="list" data-limit="5" data-lang="en" data-theme="light">
+  <a href="https://coinpred.com/news/" target="_blank" rel="noopener">Coinpred Latest Coinpred articles</a>
+</div>
+<script async src="https://coinpred.com/widgets/v1.js"></script>
+```
+
+#### signals — Live TradingView signal table (TradingView 实时信号表)
+
+Coinpred’s public TradingView strategy signals, the same table as the review page: time, side, entry, settlement and result, refreshed every 30 seconds with new rows highlighted.
+
+Gallery: https://coinpred.com/widgets/#signals · Doc: https://coinpred.com/widgets/docs/signals.md
+
+| Attribute | Values | Default | Notes |
+|---|---|---|---|
+| `data-style` | `table` \| `feed` \| `compact` | `table` | table (Table), feed (Feed), compact (Compact) |
+| `data-coins` | `BTC,ETH` \| `BTC` \| `ETH` | `BTC,ETH` |  |
+| `data-limit` | `10` \| `20` \| `50` | `10` |  |
+
+```html
+<div class="coinpred-widget" data-widget="signals" data-style="table" data-coins="BTC,ETH" data-limit="10" data-lang="en" data-theme="light">
+  <a href="https://coinpred.com/review/" target="_blank" rel="noopener">Coinpred Live TradingView signal table</a>
+</div>
+<script async src="https://coinpred.com/widgets/v1.js"></script>
+```
+
+Data source and method: Coinpred’s public TradingView strategy signals, the same table as the review page. Each signal records its entry, then the settlement price and result at expiry; “Open” means not yet settled. Times are UTC+8. Past results do not guarantee future performance.
+
+#### kronos — Kronos daily forecast card (Kronos 每日预测卡)
+
+Shows the BTC / ETH Kronos daily forecast chart Coinpred publishes each day, with last close and day 1, 7 and 24 forecasts, linking to the full forecast.
+
+Gallery: https://coinpred.com/widgets/#kronos · Doc: https://coinpred.com/widgets/docs/kronos.md
+
+| Attribute | Values | Default | Notes |
+|---|---|---|---|
+| `data-style` | `card` \| `image` \| `tabs` | `card` | card (Card), image (Image), tabs (BTC/ETH tabs) |
+| `data-coins` | `BTC` \| `ETH` | `BTC` |  |
+
+```html
+<div class="coinpred-widget" data-widget="kronos" data-style="card" data-coins="BTC" data-lang="en" data-theme="light">
+  <a href="https://coinpred.com/kronos-daily/" target="_blank" rel="noopener">Coinpred Kronos daily forecast card</a>
+</div>
+<script async src="https://coinpred.com/widgets/v1.js"></script>
+```
+
+## Not supported
+
+- Pages that strip <script> tags (e.g. Notion, Medium, most forums, email). Link to the gallery instead.
+- AMP pages.
+
+Guide URL: https://coinpred.com/widgets/llms.txt
