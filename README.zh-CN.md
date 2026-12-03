@@ -2,9 +2,9 @@
 
 # 免费加密货币行情组件 · 网站嵌入插件
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![Widgets](https://img.shields.io/badge/widgets-30-1f5eff) ![Styles](https://img.shields.io/badge/styles-90-7b5cff) ![No API key](https://img.shields.io/badge/API%20key-not%20required-12b76a) [![Website](https://img.shields.io/badge/website-coinpred.com-0b0f17)](https://coinpred.com/zh/widgets/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![Widgets](https://img.shields.io/badge/widgets-35-1f5eff) ![Styles](https://img.shields.io/badge/styles-102-7b5cff) ![No API key](https://img.shields.io/badge/API%20key-not%20required-12b76a) [![Website](https://img.shields.io/badge/website-coinpred.com-0b0f17)](https://coinpred.com/zh/widgets/)
 
-实时价格跑马灯、K 线图、加密货币热力图、价格气泡图、技术指标面板、清算地图、资金费率、恐慌贪婪指数等：**30 款组件、90 种样式，一段代码嵌入，无需 API Key。**
+实时价格跑马灯、K 线图、加密货币热力图、价格气泡图、技术指标面板、清算地图、资金费率、恐慌贪婪指数等：**35 款组件、102 种样式，一段代码嵌入，无需 API Key。**
 
 > 这是 [coinpred.com](https://coinpred.com/zh/) 的开源项目。Coinpred 之后还会陆续开源更多加密货币工具，欢迎 Star 关注。
 
@@ -15,7 +15,7 @@
 ## 特点
 
 - **完全免费**：无需注册、无需 API Key，普通网站不限用量。
-- **30 款组件、90 种样式**：行情、市场图表、技术分析、衍生品、链上数据和工具。
+- **35 款组件、102 种样式**：行情、市场图表、技术分析、衍生品、链上数据和工具。
 - **浅色 / 深色主题，中文 / 英文**，最窄适配 320 像素。
 - **实时刷新**，价格变动闪烁提示；浏览器标签页在后台时自动暂停。
 - **轻量、互不干扰**：一个异步脚本、无依赖；运行在 Shadow DOM 中，不影响网站样式；多个组件共用一次请求。
@@ -46,7 +46,7 @@
 
 也可以在 **[coinpred.com/zh/widgets](https://coinpred.com/zh/widgets/)** 可视化选择币种、样式、主题和语言，然后复制生成的代码。
 
-## 全部 30 款组件
+## 全部 35 款组件
 
 ### 市场图表
 
@@ -96,6 +96,11 @@
 
 | 组件 | `data-widget` | 样式 | 文档 |
 |---|---|---|---|
+| **巨鲸大额转账**<br><sub>实时的链上大额转账：巨鲸充值到交易所、从交易所提币、稳定币增发和销毁、钱包之间的大额搬运。每条附币种、金额、方向和一句话说明，可只看 BTC、ETH 或稳定币。</sub> | `whales` | 动态流 · 紧凑表格 | [文档](docs/zh/whales.md) · [预览](https://coinpred.com/zh/widgets/#whales) |
+| **交易所资金流向**<br><sub>最近 24 小时链上资金流入、流出各大交易所的金额和净流向，按交易所排序；图表样式显示 7 天每日净流向。绿色是净流入交易所，红色是净流出。</sub> | `exflows` | 条形图 · 7 天图表 · 表格 | [文档](docs/zh/exflows.md) · [预览](https://coinpred.com/zh/widgets/#exflows) |
+| **Hyperliquid 巨鲸多空**<br><sub>Hyperliquid 上一批盈利巨鲸账户的多单、空单合计和多单占比，以及每个币种的多空仓位金额。</sub> | `hlwhales` | 总览 · 按币种 · 表格 | [文档](docs/zh/hlwhales.md) · [预览](https://coinpred.com/zh/widgets/#hlwhales) |
+| **稳定币供应与增发**<br><sub>稳定币总供应和 24 小时、7 天、30 天的变化，USDT、USDC 等主要稳定币的流通量；动态样式显示最新的链上增发和销毁。</sub> | `stablecoins` | 总览 · 增发动态 | [文档](docs/zh/stablecoins.md) · [预览](https://coinpred.com/zh/widgets/#stablecoins) |
+| **顶级交易员多空**<br><sub>OKX、币安、Hyperliquid 排行榜上的顶级交易员，每个币种有多少人做多、多少人做空，以及多空仓位金额。</sub> | `traders` | 条形图 · 表格 | [文档](docs/zh/traders.md) · [预览](https://coinpred.com/zh/widgets/#traders) |
 | **比特币减半倒计时**<br><sub>距离下一次比特币减半（第 1,050,000 个区块）的实时倒计时，附当前区块高度、剩余区块、预计日期和区块奖励变化。</sub> | `halving` | 倒计时 · 周期进度 · 单行 | [文档](docs/zh/halving.md) · [预览](https://coinpred.com/zh/widgets/#halving) |
 | **ETH Gas / BTC 手续费**<br><sub>以太坊慢、标准、快三档 Gas（gwei）和比特币四档手续费（sat/vB），并换算成一笔普通转账大约要花多少美元，30 秒刷新。</sub> | `gas` | 数据卡 · 表格 · 单行 | [文档](docs/zh/gas.md) · [预览](https://coinpred.com/zh/widgets/#gas) |
 

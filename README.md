@@ -2,9 +2,9 @@
 
 # Free Crypto Widgets for Websites
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![Widgets](https://img.shields.io/badge/widgets-30-1f5eff) ![Styles](https://img.shields.io/badge/styles-90-7b5cff) ![No API key](https://img.shields.io/badge/API%20key-not%20required-12b76a) [![Website](https://img.shields.io/badge/website-coinpred.com-0b0f17)](https://coinpred.com/widgets/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![Widgets](https://img.shields.io/badge/widgets-35-1f5eff) ![Styles](https://img.shields.io/badge/styles-102-7b5cff) ![No API key](https://img.shields.io/badge/API%20key-not%20required-12b76a) [![Website](https://img.shields.io/badge/website-coinpred.com-0b0f17)](https://coinpred.com/widgets/)
 
-Live crypto price ticker, candlestick chart, crypto heatmap, price bubbles, technical indicators, liquidation map, funding rates, Fear & Greed and more: **30 embeddable widgets, 90 styles, one script, no API key.**
+Live crypto price ticker, candlestick chart, crypto heatmap, price bubbles, technical indicators, liquidation map, funding rates, Fear & Greed and more: **35 embeddable widgets, 102 styles, one script, no API key.**
 
 > A [coinpred.com](https://coinpred.com/) open-source project. More open-source crypto tools from Coinpred are on the way: star the repo to follow along.
 
@@ -15,7 +15,7 @@ Live crypto price ticker, candlestick chart, crypto heatmap, price bubbles, tech
 ## Why these widgets
 
 - **100% free**: no sign-up, no API key, no usage limits for normal websites.
-- **30 widgets, 90 styles**: prices, market maps, technical analysis, derivatives, on-chain data and tools.
+- **35 widgets, 102 styles**: prices, market maps, technical analysis, derivatives, on-chain data and tools.
 - **Light & dark themes, English & Chinese**, responsive down to 320 px.
 - **Live updates** with flashing price changes; refresh pauses in background tabs.
 - **Fast and isolated**: one async script (no dependencies), Shadow DOM so styles never clash with your site, one shared request for several widgets.
@@ -46,7 +46,7 @@ Paste this where the widget should appear. The script loads from coinpred.com, w
 
 Pick coins, style, theme and language visually at **[coinpred.com/widgets](https://coinpred.com/widgets/)** and copy the generated code.
 
-## All 30 widgets
+## All 35 widgets
 
 ### Market maps
 
@@ -96,6 +96,11 @@ Pick coins, style, theme and language visually at **[coinpred.com/widgets](https
 
 | Widget | `data-widget` | Styles | Docs |
 |---|---|---|---|
+| **Whale transfer alerts**<br><sub>Live large on-chain transfers: whale deposits to and withdrawals from exchanges, stablecoin mints and burns, and big wallet-to-wallet moves. Each row has the coin, size, direction and a one-line description; filter to BTC, ETH or stablecoins.</sub> | `whales` | Feed · Compact | [Doc](docs/en/whales.md) · [Preview](https://coinpred.com/widgets/#whales) |
+| **Exchange net flows**<br><sub>On-chain money moving into and out of major exchanges over 24 hours, with the net flow per exchange; the chart style shows the daily net of the last 7 days. Green is net inflow to exchanges, red net outflow.</sub> | `exflows` | Bars · 7-day chart · Table | [Doc](docs/en/exflows.md) · [Preview](https://coinpred.com/widgets/#exflows) |
+| **Hyperliquid whale positions**<br><sub>Total long and short notional and long share of a set of profitable Hyperliquid whale accounts, plus the long/short split for each coin.</sub> | `hlwhales` | Summary · By coin · Table | [Doc](docs/en/hlwhales.md) · [Preview](https://coinpred.com/widgets/#hlwhales) |
+| **Stablecoin supply & mints**<br><sub>Total stablecoin supply with its 24h, 7d and 30d change and the circulation of USDT, USDC and other majors; the feed style lists the latest on-chain mints and burns.</sub> | `stablecoins` | Summary · Mint feed | [Doc](docs/en/stablecoins.md) · [Preview](https://coinpred.com/widgets/#stablecoins) |
+| **Top traders long vs short**<br><sub>How many leaderboard traders on OKX, Binance and Hyperliquid are long or short each coin, with the long and short notional.</sub> | `traders` | Bars · Table | [Doc](docs/en/traders.md) · [Preview](https://coinpred.com/widgets/#traders) |
 | **Bitcoin halving countdown**<br><sub>A live countdown to the next Bitcoin halving at block 1,050,000, with block height, blocks left, estimated date and the reward change.</sub> | `halving` | Countdown · Progress · Compact | [Doc](docs/en/halving.md) · [Preview](https://coinpred.com/widgets/#halving) |
 | **ETH gas / BTC fees**<br><sub>Ethereum slow/standard/fast gas (gwei) and four Bitcoin fee levels (sat/vB), converted to the USD cost of a basic transfer, refreshed every 30 seconds.</sub> | `gas` | Cards · Table · Compact | [Doc](docs/en/gas.md) · [Preview](https://coinpred.com/widgets/#gas) |
 
