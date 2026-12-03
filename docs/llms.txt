@@ -1,6 +1,6 @@
 # Coinpred crypto widgets — guide for AI assistants
 
-> 30 free, embeddable live crypto widgets (prices, charts, heatmaps, technical indicators, derivatives data, on-chain data). One <div> plus one <script>; no sign-up, no API key. Interactive gallery: https://coinpred.com/widgets/ (Chinese: https://coinpred.com/zh/widgets/).
+> 35 free, embeddable live crypto widgets (prices, charts, heatmaps, technical indicators, derivatives data, on-chain data). One <div> plus one <script>; no sign-up, no API key. Interactive gallery: https://coinpred.com/widgets/ (Chinese: https://coinpred.com/zh/widgets/).
 
 ## Rules when adding a widget for a user
 
@@ -571,6 +571,103 @@ Gallery: https://coinpred.com/widgets/#altseason · Doc: https://coinpred.com/wi
 Data source and method: The top 50 coins by CoinGecko market cap that trade against USDT on Binance (excluding BTC, stablecoins and wrapped assets) are compared with Bitcoin over 90 days. Index = share beating BTC × 100; ≥75 altcoin season, ≤25 Bitcoin season; recomputed every 6 hours. Same idea as CoinMarketCap’s index but with 50 coins instead of 100, so values can differ.
 
 ### On-chain (链上数据)
+
+#### whales — Whale transfer alerts (巨鲸大额转账)
+
+Live large on-chain transfers: whale deposits to and withdrawals from exchanges, stablecoin mints and burns, and big wallet-to-wallet moves. Each row has the coin, size, direction and a one-line description; filter to BTC, ETH or stablecoins.
+
+Gallery: https://coinpred.com/widgets/#whales · Doc: https://coinpred.com/widgets/docs/whales.md
+
+| Attribute | Values | Default | Notes |
+|---|---|---|---|
+| `data-style` | `feed` \| `compact` | `feed` | feed (Feed), compact (Compact) |
+| `data-coins` | `ALL` \| `BTC` \| `ETH` \| `STABLE` | `ALL` | ALL, BTC, ETH or STABLE (stablecoins) |
+| `data-limit` | `5` \| `10` \| `20` \| `40` | `10` |  |
+
+```html
+<div class="coinpred-widget" data-widget="whales" data-style="feed" data-coins="ALL" data-limit="10" data-lang="en" data-theme="light">
+  <a href="https://coinpred.com/onchain/whale-alerts/" target="_blank" rel="noopener">Coinpred Whale transfer alerts</a>
+</div>
+<script async src="https://coinpred.com/widgets/v1.js"></script>
+```
+
+Data source and method: From Coinpred’s on-chain monitor, which scans Ethereum and Bitcoin blocks every 10 minutes, records transfers above the size thresholds and labels exchanges, market makers and funds from public address labels. Green = deposit to an exchange or stablecoin mint, red = withdrawal from an exchange or burn, grey = a large move between ordinary wallets. A transfer shows where money went, not whether anyone bought or sold.
+
+#### exflows — Exchange net flows (交易所资金流向)
+
+On-chain money moving into and out of major exchanges over 24 hours, with the net flow per exchange; the chart style shows the daily net of the last 7 days. Green is net inflow to exchanges, red net outflow.
+
+Gallery: https://coinpred.com/widgets/#exflows · Doc: https://coinpred.com/widgets/docs/exflows.md
+
+| Attribute | Values | Default | Notes |
+|---|---|---|---|
+| `data-style` | `bars` \| `chart` \| `compact` | `bars` | bars (Bars), chart (7-day chart), compact (Table) |
+
+```html
+<div class="coinpred-widget" data-widget="exflows" data-style="bars" data-lang="en" data-theme="light">
+  <a href="https://coinpred.com/onchain/exchange-flows/" target="_blank" rel="noopener">Coinpred Exchange net flows</a>
+</div>
+<script async src="https://coinpred.com/widgets/v1.js"></script>
+```
+
+Data source and method: Coinpred’s on-chain monitor sums deposits (inflow) and withdrawals (outflow) above the thresholds to and from known exchange wallets over 24 hours, in USD at the time of transfer, all assets. Net = inflow − outflow. Only large tracked transfers count, not every change in exchange balances.
+
+#### hlwhales — Hyperliquid whale positions (Hyperliquid 巨鲸多空)
+
+Total long and short notional and long share of a set of profitable Hyperliquid whale accounts, plus the long/short split for each coin.
+
+Gallery: https://coinpred.com/widgets/#hlwhales · Doc: https://coinpred.com/widgets/docs/hlwhales.md
+
+| Attribute | Values | Default | Notes |
+|---|---|---|---|
+| `data-style` | `summary` \| `coins` \| `compact` | `summary` | summary (Summary), coins (By coin), compact (Table) |
+
+```html
+<div class="coinpred-widget" data-widget="hlwhales" data-style="summary" data-lang="en" data-theme="light">
+  <a href="https://coinpred.com/onchain/hyperliquid-whales/" target="_blank" rel="noopener">Coinpred Hyperliquid whale positions</a>
+</div>
+<script async src="https://coinpred.com/widgets/v1.js"></script>
+```
+
+Data source and method: From the Hyperliquid public API: Coinpred tracks a set of the largest accounts with positive all-time PnL and reads their perpetual positions every 10 minutes; amounts are position notional in USD. It covers the tracked accounts only, not the whole market.
+
+#### stablecoins — Stablecoin supply & mints (稳定币供应与增发)
+
+Total stablecoin supply with its 24h, 7d and 30d change and the circulation of USDT, USDC and other majors; the feed style lists the latest on-chain mints and burns.
+
+Gallery: https://coinpred.com/widgets/#stablecoins · Doc: https://coinpred.com/widgets/docs/stablecoins.md
+
+| Attribute | Values | Default | Notes |
+|---|---|---|---|
+| `data-style` | `summary` \| `feed` | `summary` | summary (Summary), feed (Mint feed) |
+
+```html
+<div class="coinpred-widget" data-widget="stablecoins" data-style="summary" data-lang="en" data-theme="light">
+  <a href="https://coinpred.com/onchain/stablecoins/" target="_blank" rel="noopener">Coinpred Stablecoin supply & mints</a>
+</div>
+<script async src="https://coinpred.com/widgets/v1.js"></script>
+```
+
+Data source and method: Total supply and per-coin circulation from DefiLlama (all chains); change = current supply − supply 1 / 7 / 30 days ago. Mints and burns are Ethereum mint and burn transactions recorded by Coinpred’s on-chain monitor.
+
+#### traders — Top traders long vs short (顶级交易员多空)
+
+How many leaderboard traders on OKX, Binance and Hyperliquid are long or short each coin, with the long and short notional.
+
+Gallery: https://coinpred.com/widgets/#traders · Doc: https://coinpred.com/widgets/docs/traders.md
+
+| Attribute | Values | Default | Notes |
+|---|---|---|---|
+| `data-style` | `bars` \| `compact` | `bars` | bars (Bars), compact (Table) |
+
+```html
+<div class="coinpred-widget" data-widget="traders" data-style="bars" data-lang="en" data-theme="light">
+  <a href="https://coinpred.com/onchain/top-traders/" target="_blank" rel="noopener">Coinpred Top traders long vs short</a>
+</div>
+<script async src="https://coinpred.com/widgets/v1.js"></script>
+```
+
+Data source and method: From the public trader leaderboards of OKX, Binance and Hyperliquid: every 3 hours Coinpred reads the positions those traders share and counts, per coin, how many are long or short and the notional. It describes leaderboard positioning only, not a call or investment advice.
 
 #### halving — Bitcoin halving countdown (比特币减半倒计时)
 
