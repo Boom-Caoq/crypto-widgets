@@ -4,6 +4,7 @@
  * </div>
  * <script async src="https://coinpred.com/widgets/v1.js"></script>
  * widgets: ticker price cards list bubbles heatmap longshort fng funding converter signals kronos
+ *   on-chain: whales exflows hlwhales stablecoins traders
  * options: data-style, data-coins, data-limit, data-sort, data-size, data-height, data-theme (light|dark), data-lang (zh|en)
  */
 (function () {
@@ -318,7 +319,7 @@
     this.style = el.dataset.style || ''; this.state = {};
     var root = this.root = el.attachShadow ? el.attachShadow({ mode: 'open' }) : el;
     var hasLink = !!el.querySelector('a[href*="coinpred.com"]');
-    var HOME = { signals: '/review/', kronos: '/kronos-daily/', longshort: '/signal-lab/', fng: '/signal-lab/', funding: '/signal-lab/', ta: '/signal-lab/', chart: '/signal-lab/', liquidations: '/signal-lab/', oi: '/signal-lab/', articles: '/news/', indicators: '/signal-lab/', pivots: '/signal-lab/', liqmap: '/signal-lab/', toptrader: '/signal-lab/', taker: '/signal-lab/', depth: '/signal-lab/', options: '/signal-lab/' };
+    var HOME = { signals: '/review/', kronos: '/kronos-daily/', longshort: '/signal-lab/', fng: '/signal-lab/', funding: '/signal-lab/', ta: '/signal-lab/', chart: '/signal-lab/', liquidations: '/signal-lab/', oi: '/signal-lab/', articles: '/news/', indicators: '/signal-lab/', pivots: '/signal-lab/', liqmap: '/signal-lab/', toptrader: '/signal-lab/', taker: '/signal-lab/', depth: '/signal-lab/', options: '/signal-lab/', whales: '/onchain/whale-alerts/', exflows: '/onchain/exchange-flows/', hlwhales: '/onchain/hyperliquid-whales/', stablecoins: '/onchain/stablecoins/', traders: '/onchain/top-traders/' };
     this.credit = hasLink ? '<slot></slot>' : '<a href="' + SITE + (this.lang === 'zh' ? '/zh' : '') + (HOME[this.type] || '/widgets/') + '" target="_blank" rel="noopener">' + (this.lang === 'zh' ? 'Coinpred 行情组件' : 'Coinpred widgets') + '</a>';
     if (this.type === 'label') el.style.display = el.style.display || 'inline-block';
     root.innerHTML = '<style>' + CSS + (this.type === 'label' ? ':host{display:inline-block;vertical-align:middle}' : '') + '</style><div class="w' + (this.type === 'label' ? ' wl' : '') + '"><div class="bc"><div class="msg"><div class="sk" style="width:60%;margin:0 auto 10px"></div><div class="sk" style="width:40%;margin:0 auto"></div></div></div></div>';
@@ -976,11 +977,108 @@
     });
   };
 
+  /* --------------------------------------------- v1.3 on-chain widgets */
+  // Data: Coinpred's on-chain monitor (coinpred.com/onchain/), collected every 10 minutes; top traders every 3 hours.
+  Object.assign(TTL, { wh: 30e3, exf: 60e3, hlw: 60e3, stb: 120e3, trd: 300e3 });
+  CSS += [
+    '.bd.neu{background:var(--bg3);color:var(--tx2)}',
+    '.wt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:2px 0 1px;font-size:12px;line-height:1.45;color:var(--tx2);text-decoration:none}a.wt:hover{color:var(--br)}',
+    '.ocp{padding:0 14px 12px}.ocp .st{margin-top:10px}.ocp .big{font-size:24px;font-weight:700;margin-top:2px}',
+    '.fx{display:grid;grid-template-columns:78px 1fr 86px;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--ln2);text-decoration:none}.fx:last-child{border-bottom:0}',
+    '.fx-n{font-weight:600;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fx:hover .fx-n{color:var(--br)}',
+    '.fx-b{height:8px;border-radius:4px;background:var(--bg3);overflow:hidden}.fx-b i{display:block;height:100%;border-radius:4px}.fx-b i.up{background:var(--up)}.fx-b i.dn{background:var(--dn)}.fx b{text-align:right;font-size:12.5px;font-weight:650}',
+    'a.ttr{display:block;text-decoration:none}a.ttr:hover b{color:var(--br)}',
+    '.fxc{display:flex;gap:6px;height:150px;margin-top:14px}.fxc-d{flex:1;min-width:0;display:flex;flex-direction:column}.fxc-u,.fxc-l{flex:1;display:flex}.fxc-u{align-items:flex-end;border-bottom:1px solid var(--ln)}.fxc-l{align-items:flex-start}.fxc i{display:block;width:64%;margin:0 auto;border-radius:2px;min-height:1px}.fxc-u i{background:var(--up)}.fxc-l i{background:var(--dn)}.fxc span{margin-top:5px;font-size:10px;color:var(--mu);text-align:center;white-space:nowrap;overflow:hidden}',
+  ].join('');
+  var KIND = { exchange_in: ['充值到交易所', 'To exchange'], exchange_out: ['从交易所提币', 'From exchange'], exchange_move: ['交易所间转移', 'Exchange move'], mint: ['增发', 'Mint'], burn: ['销毁', 'Burn'], stake: ['质押', 'Stake'], unstake: ['解除质押', 'Unstake'], defi: ['DeFi', 'DeFi'], whale: ['大额转账', 'Transfer'] };
+  function L(w, zh, en) { return w.lang === 'zh' ? zh : en; }
+  function big0(v) { return +v ? big(Math.abs(v)) : '0'; }
+  function sUsd(v) { return (v > 0 ? '+$' : v < 0 ? '-$' : '$') + big0(v); }
+  function lsBar(l, s) { var tot = (l + s) || 1; return '<div class="ls2"><i style="width:' + (l / tot * 100).toFixed(1) + '%;background:var(--up)"></i><i style="width:' + (s / tot * 100).toFixed(1) + '%;background:var(--dn)"></i></div>'; }
+  function ocFoot(href, text) { return '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(text) + ' →</a>'; }
+  function utcDay(t) { return new Date(t).toISOString().slice(5, 10); }
+  function kindBadge(x, zh) { var k = KIND[x.kind] || [x.kind, x.kind]; return '<span class="bd ' + (x.dir === 'up' ? 'bull' : x.dir === 'dn' ? 'bear' : 'neu') + '">' + esc(k[zh ? 0 : 1]) + '</span>'; }
+  Object.assign(INFO, {
+    whales: { zh: '<b>数据来源</b>：Coinpred 链上监控，每 10 分钟扫描以太坊和比特币区块，记录超过金额门槛的转账，并用公开地址标签识别交易所、做市商和机构。<br><b>颜色</b>：绿色 = 充值到交易所或稳定币增发，红色 = 从交易所提币或销毁，灰色 = 普通钱包之间的大额转账。<br>链上转账只说明资金去向，不代表买入或卖出。', en: '<b>Source</b>: Coinpred’s on-chain monitor scans Ethereum and Bitcoin blocks every 10 minutes, records transfers above the size thresholds and labels exchanges, market makers and funds from public address labels.<br><b>Colours</b>: green = deposit to an exchange or stablecoin mint, red = withdrawal from an exchange or burn, grey = a large move between ordinary wallets.<br>A transfer shows where money went, not whether anyone bought or sold.' },
+    exflows: { zh: '<b>数据来源</b>：Coinpred 链上监控按交易所公开热钱包和冷钱包地址，统计最近 24 小时超过门槛的充值（流入）和提币（流出），全部资产按转账时的美元价值合计。<br><b>净流向</b> = 流入 − 流出。绿色 = 净流入交易所，红色 = 净流出。只统计监控到的大额转账，不是交易所的全部资金变化。', en: '<b>Source</b>: Coinpred’s on-chain monitor sums deposits (inflow) and withdrawals (outflow) above the thresholds to and from known exchange wallets over the last 24 hours, in USD at the time of transfer, all assets.<br><b>Net</b> = inflow − outflow; green = net inflow to exchanges, red = net outflow. Only large tracked transfers are counted, not every change in exchange balances.' },
+    hlwhales: { zh: '<b>数据来源</b>：Hyperliquid 公开接口。Coinpred 跟踪账户价值最高、历史盈利为正的一批 Hyperliquid 账户，每 10 分钟读取它们的永续合约持仓。<br><b>金额</b>：仓位名义价值（美元），绿色为多单，红色为空单。只代表这些被跟踪的账户，不是全市场持仓。', en: '<b>Source</b>: Hyperliquid public API. Coinpred tracks a set of the largest Hyperliquid accounts with positive all-time PnL and reads their perpetual positions every 10 minutes.<br><b>Amounts</b>: position notional in USD, green for longs and red for shorts. It covers only the tracked accounts, not the whole market.' },
+    stablecoins: { zh: '<b>数据来源</b>：总供应和各稳定币流通量来自 DefiLlama（全链合计），变化 = 当前供应 − 1 / 7 / 30 天前的供应。增发与销毁来自 Coinpred 链上监控记录的以太坊铸造和销毁交易。<br>稳定币供应增加通常表示有新的美元资金进入加密市场，减少则相反；这只是资金面参考。', en: '<b>Source</b>: total supply and per-coin circulation from DefiLlama (all chains); change = current supply − supply 1 / 7 / 30 days ago. Mints and burns are Ethereum mint and burn transactions recorded by Coinpred’s on-chain monitor.<br>Growing stablecoin supply usually means new dollars entering crypto, shrinking supply the opposite; it is context, not a forecast.' },
+    traders: { zh: '<b>数据来源</b>：OKX、币安、Hyperliquid 的公开交易员排行榜，Coinpred 每 3 小时读取一次上榜交易员公开的当前持仓。<br><b>人数</b>：持有该币多单或空单的交易员数量；下方金额是多单和空单的名义价值合计。只是排行榜交易员的持仓结构，不是喊单，也不构成投资建议。', en: '<b>Source</b>: the public trader leaderboards of OKX, Binance and Hyperliquid; every 3 hours Coinpred reads the open positions those traders share publicly.<br><b>Counts</b>: how many of them are long or short the coin; the amounts below are the long and short notional. It describes leaderboard positioning only, not a call or investment advice.' },
+  });
+
+  // 31. Whale transfers — styles: feed | compact. data-coins: ALL | BTC | ETH | STABLE
+  W.whales = function () {
+    var self = this, st = this.style || 'feed', S = this.state, zh = this.lang === 'zh', pick = (this.el.dataset.coins || 'ALL').toUpperCase();
+    if (['ALL', 'BTC', 'ETH', 'STABLE'].indexOf(pick) < 0) pick = 'ALL';
+    if (S.n == null) S.n = Math.max(5, Math.min(40, +this.el.dataset.limit || 10));
+    return get('whales?coin=' + pick + '&lang=' + this.lang, 'wh').then(function (d) {
+      var seen = S.seen; S.seen = {}; d.items.forEach(function (x) { S.seen[x.id] = 1; });
+      var nw = function (x) { return seen && !seen[x.id] ? ' new' : ''; };
+      var items = d.items.slice(0, S.n), mx = Math.max.apply(null, items.map(function (x) { return x.usd; }).concat([1])), body;
+      if (!items.length) body = '<div class="msg">' + L(self, '最近没有达到门槛的转账', 'No transfers above the thresholds yet') + '</div>';
+      else if (st === 'compact') body = '<div class="sc"><table><tbody>' + items.map(function (x) { return '<tr class="' + nw(x) + '"><td class="l n mu">' + ago(x.t, zh) + '</td><td class="l"><a class="cn" href="' + esc(x.url) + '" target="_blank" rel="noopener" style="text-decoration:none">' + icon(x.coin, 18) + '<b>' + esc(x.coin) + '</b></a></td><td class="l">' + kindBadge(x, zh) + '</td><td class="n ' + x.dir + '" style="font-weight:650">$' + big0(x.usd) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+      else body = items.map(function (x) { return '<div class="lq' + nw(x) + '">' + icon(x.coin, 28) + '<div class="m"><div><b>' + esc(x.coin) + '</b>' + kindBadge(x, zh) + '<span class="mu n" style="font-size:11.5px">' + ago(x.t, zh) + '</span></div><a class="wt" href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.text) + '</a></div><div class="amt"><b class="n ' + x.dir + '">$' + big0(x.usd) + '</b><div class="vb" style="width:' + Math.max(6, x.usd / mx * 90) + 'px;background:var(--' + (x.dir || 'mu2') + ')"></div></div></div>'; }).join('');
+      var more = items.length && S.n < 40 ? '<button class="mb" data-act="more">' + self.t.more + ' ↓</button>' : '';
+      return { title: L(self, '巨鲸大额转账', 'Whale transfers'), sub: pick === 'ALL' ? L(self, 'BTC · ETH · 稳定币', 'BTC · ETH · stables') : pick === 'STABLE' ? L(self, '稳定币', 'Stablecoins') : pick, info: INFO.whales[self.lang], body: '<div data-k="wh' + st + S.n + (d.items[0] ? d.items[0].id : '') + '">' + body + '</div>' + more, foot: ocFoot(d.page, L(self, '全部巨鲸转账', 'All whale alerts')) };
+    });
+  };
+
+  // 32. Exchange flows — styles: bars | chart | compact
+  W.exflows = function () {
+    var self = this, st = this.style || 'bars';
+    return get('exflows?lang=' + this.lang, 'exf').then(function (d) {
+      var ex = d.exchanges, mx = Math.max.apply(null, ex.map(function (x) { return Math.abs(x.net); }).concat([1])), body;
+      var head = '<div class="st"><div><span class="lbl">' + L(self, '24h 流入交易所', '24h inflow') + '</span><b class="n up">$' + big0(d.inflow) + '</b></div><div><span class="lbl">' + L(self, '24h 流出交易所', '24h outflow') + '</span><b class="n dn">$' + big0(d.outflow) + '</b></div><div><span class="lbl">' + L(self, '净流向', 'Net') + '</span><b class="n ' + dir(d.net) + '">' + sUsd(d.net) + '</b></div></div>';
+      if (st === 'compact') body = '<div class="sc"><table><thead><tr><th class="l">' + L(self, '交易所', 'Exchange') + '</th><th>' + L(self, '流入', 'In') + '</th><th>' + L(self, '流出', 'Out') + '</th><th>' + L(self, '净流向', 'Net') + '</th></tr></thead><tbody>' + ex.map(function (x) { return '<tr><td class="l"><a href="' + esc(x.url) + '" target="_blank" rel="noopener" style="text-decoration:none"><b>' + esc(x.name) + '</b></a></td><td class="n up">$' + big0(x.inflow) + '</td><td class="n dn">$' + big0(x.outflow) + '</td><td class="n ' + dir(x.net) + '" style="font-weight:650">' + sUsd(x.net) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+      else if (st === 'chart') {
+        var days = d.days, m2 = Math.max.apply(null, days.map(function (x) { return Math.abs(x.net); }).concat([1]));
+        body = '<div class="ocp">' + head + '<div class="fxc">' + days.map(function (x) { var h = (Math.abs(x.net) / m2 * 100).toFixed(1) + '%', tip = utcDay(x.t) + ' ' + sUsd(x.net); return '<div class="fxc-d" title="' + tip + '"><div class="fxc-u">' + (x.net > 0 ? '<i style="height:' + h + '"></i>' : '') + '</div><div class="fxc-l">' + (x.net < 0 ? '<i style="height:' + h + '"></i>' : '') + '</div><span>' + utcDay(x.t) + '</span></div>'; }).join('') + '</div><div class="lbl" style="margin-top:6px">' + L(self, '每日净流向 · 7 天（UTC）。绿 = 净流入交易所，红 = 净流出', 'Daily net flow · 7 days (UTC). Green = net inflow to exchanges, red = net outflow') + '</div></div>';
+      } else body = '<div class="ocp">' + head + '<div style="margin-top:8px">' + ex.map(function (x) { return '<a class="fx" href="' + esc(x.url) + '" target="_blank" rel="noopener"><span class="fx-n">' + esc(x.name) + '</span><span class="fx-b"><i class="' + (x.net >= 0 ? 'up' : 'dn') + '" style="width:' + Math.max(2, Math.abs(x.net) / mx * 100).toFixed(1) + '%"></i></span><b class="n ' + dir(x.net) + '">' + sUsd(x.net) + '</b></a>'; }).join('') + '</div></div>';
+      return { title: L(self, '交易所资金流向', 'Exchange flows'), sub: L(self, '链上 · 24h', 'On-chain · 24h'), info: INFO.exflows[self.lang], body: '<div data-k="exf' + st + d.net + '">' + body + '</div>', foot: ocFoot(d.page, L(self, '各交易所详情', 'All exchanges')) };
+    });
+  };
+
+  // 33. Hyperliquid whale positions — styles: summary | coins | compact
+  W.hlwhales = function () {
+    var self = this, st = this.style || 'summary', t = this.t;
+    return get('hlwhales?lang=' + this.lang, 'hlw').then(function (d) {
+      var lp = d.long / ((d.long + d.short) || 1) * 100, body;
+      var row = function (c) { return '<div class="ttr"><div class="top"><div class="cn">' + icon(c.coin, 18) + '<b>' + esc(c.coin) + '</b><span class="mu" style="font-size:11.5px">' + c.n + L(self, ' 个账户', ' accounts') + '</span></div><span class="n" style="font-size:12px"><span class="up">$' + big0(c.long) + '</span> / <span class="dn">$' + big0(c.short) + '</span></span></div>' + lsBar(c.long, c.short) + '</div>'; };
+      if (st === 'compact') body = '<div class="sc"><table><thead><tr><th class="l">' + t.coin + '</th><th>' + t.long + '</th><th>' + t.short + '</th><th>' + L(self, '多单占比', 'Long %') + '</th></tr></thead><tbody>' + d.coins.slice(0, 10).map(function (c) { var s = (c.long + c.short) || 1; return '<tr><td class="l"><div class="cn">' + icon(c.coin, 20) + '<b>' + esc(c.coin) + '</b></div></td><td class="n up">$' + big0(c.long) + '</td><td class="n dn">$' + big0(c.short) + '</td><td class="n ' + (c.long >= c.short ? 'up' : 'dn') + '" style="font-weight:650">' + (c.long / s * 100).toFixed(0) + '%</td></tr>'; }).join('') + '</tbody></table></div>';
+      else if (st === 'coins') body = d.coins.slice(0, 10).map(row).join('');
+      else body = '<div class="ocp"><div class="st"><div><span class="lbl">' + L(self, '多单合计', 'Total long') + '</span><b class="n up">$' + big0(d.long) + '</b></div><div><span class="lbl">' + L(self, '空单合计', 'Total short') + '</span><b class="n dn">$' + big0(d.short) + '</b></div><div><span class="lbl">' + L(self, '多单占比', 'Long share') + '</span><b class="n ' + (lp >= 50 ? 'up' : 'dn') + '">' + lp.toFixed(1) + '%</b></div></div>' + lsBar(d.long, d.short) + '</div>' + d.coins.slice(0, 5).map(row).join('');
+      return { title: L(self, 'Hyperliquid 巨鲸多空', 'Hyperliquid whale positions'), sub: d.wallets + L(self, ' 个巨鲸账户', ' whale accounts'), info: INFO.hlwhales[self.lang], body: '<div data-k="hlw' + st + d.long + d.short + '">' + body + '</div>', foot: ocFoot(d.page, L(self, '全部持仓', 'All positions')) };
+    });
+  };
+
+  // 34. Stablecoin supply — styles: summary | feed
+  W.stablecoins = function () {
+    var self = this, st = this.style || 'summary', zh = this.lang === 'zh';
+    return get('stablecoins?lang=' + this.lang, 'stb').then(function (d) {
+      var chg = function (v, lb) { return '<div><span class="lbl">' + lb + '</span><b class="n ' + dir(v) + '">' + (v == null ? '—' : sUsd(v)) + '</b></div>'; };
+      var head = '<div class="ocp" style="padding-top:12px"><div class="lbl">' + L(self, '稳定币总供应', 'Total stablecoin supply') + '</div><div class="n big">$' + big0(d.total) + '</div><div class="st">' + chg(d.chg1d, L(self, '24 小时', '24h')) + chg(d.chg7d, L(self, '7 天', '7d')) + chg(d.chg30d, L(self, '30 天', '30d')) + '</div></div>', body;
+      if (st === 'feed') body = head + (d.events.slice(0, 8).map(function (x) { return '<div class="lq">' + icon(x.coin, 24) + '<div class="m"><div><b>' + esc(x.coin) + '</b>' + kindBadge(x, zh) + '<span class="mu n" style="font-size:11.5px">' + ago(x.t, zh) + '</span></div></div><div class="amt"><b class="n ' + x.dir + '">$' + big0(x.usd) + '</b></div></div>'; }).join('') || '<div class="msg">' + L(self, '最近没有增发或销毁', 'No recent mints or burns') + '</div>');
+      else body = head + '<div class="sc"><table><thead><tr><th class="l">' + L(self, '稳定币', 'Stablecoin') + '</th><th>' + L(self, '流通量', 'Supply') + '</th><th>' + L(self, '7 天变化', '7d change') + '</th></tr></thead><tbody>' + d.coins.map(function (c) { return '<tr><td class="l"><div class="cn">' + icon(c.sym, 20) + '<b>' + esc(c.sym) + '</b></div></td><td class="n">$' + big0(c.supply) + '</td><td class="n ' + dir(c.chg7d) + '">' + (c.chg7d == null ? '—' : sUsd(c.chg7d)) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+      return { title: L(self, '稳定币供应', 'Stablecoin supply'), sub: L(self, 'DefiLlama · 链上', 'DefiLlama · on-chain'), info: INFO.stablecoins[self.lang], body: '<div data-k="stb' + st + Math.round(d.total || 0) + (d.events[0] ? d.events[0].id : '') + '">' + body + '</div>', foot: ocFoot(d.page, L(self, '增发与销毁记录', 'Mints and burns')) };
+    });
+  };
+
+  // 35. Top traders long vs short — styles: bars | compact
+  W.traders = function () {
+    var self = this, st = this.style || 'bars', t = this.t;
+    return get('traders?lang=' + this.lang, 'trd').then(function (d) {
+      var list = d.coins.slice(0, 8), body;
+      if (st === 'compact') body = '<div class="sc"><table><thead><tr><th class="l">' + t.coin + '</th><th>' + t.long + '</th><th>' + t.short + '</th><th class="hide-s">' + L(self, '多 / 空金额', 'Long / short $') + '</th></tr></thead><tbody>' + list.map(function (c) { return '<tr><td class="l"><a class="cn" href="' + esc(c.url) + '" target="_blank" rel="noopener" style="text-decoration:none">' + icon(c.coin, 20) + '<b>' + esc(c.coin) + '</b></a></td><td class="n up" style="font-weight:650">' + c.long + '</td><td class="n dn" style="font-weight:650">' + c.short + '</td><td class="n mu hide-s">$' + big0(c.longUsd) + ' / $' + big0(c.shortUsd) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+      else body = list.map(function (c) { return '<a class="ttr" href="' + esc(c.url) + '" target="_blank" rel="noopener"><div class="top"><div class="cn">' + icon(c.coin, 18) + '<b>' + esc(c.coin) + '</b></div><span class="n" style="font-size:12px"><span class="up">' + t.long + ' ' + c.long + '</span> · <span class="dn">' + t.short + ' ' + c.short + '</span></span></div>' + lsBar(c.long, c.short) + '<div class="rg-l n mu" style="font-size:11px"><span>$' + big0(c.longUsd) + '</span><span>$' + big0(c.shortUsd) + '</span></div></a>'; }).join('');
+      return { title: L(self, '顶级交易员多空', 'Top traders: long vs short'), sub: d.traders + L(self, ' 位交易员', ' traders'), info: INFO.traders[self.lang], body: '<div data-k="trd' + st + list.map(function (c) { return c.coin + c.long + '-' + c.short; }).join('') + '">' + body + '</div>', foot: ocFoot(d.page, L(self, '全部交易员', 'All traders')) };
+    });
+  };
+
   /* -------------------------------------------------------- interactions */
   function bindCommon(w) {
     w.on('[data-act="info"]', 'click', function (b) { var p = w.root.querySelector('.info'); if (p) { p.hidden = !p.hidden; b.setAttribute('aria-pressed', String(!p.hidden)); } });
     w.on('[data-act="sort"]', 'click', function (b) { w.state.sort = b.getAttribute('data-v'); w.draw(); });
-    var LIM = { signals: [50, 10], heatmap: [100, 50], liquidations: [60, 20], articles: [12, 3] };
+    var LIM = { whales: [40, 10], signals: [50, 10], heatmap: [100, 50], liquidations: [60, 20], articles: [12, 3] };
     w.on('[data-act="more"]', 'click', function () { var l = LIM[w.type] || [100, 10]; w.state.n = Math.min(l[0], (w.state.n || 10) + l[1]); w.draw(); });
     w.on('[data-act="less"]', 'click', function () { w.state.n = w.type === 'heatmap' ? Math.max(20, +w.el.dataset.limit || 50) : Math.max(5, +w.el.dataset.limit || 10); w.draw(); });
     w.on('[data-act="iv"]', 'click', function (b) { w.state.iv = b.getAttribute('data-v'); w.draw(); });
@@ -1001,10 +1099,29 @@
     });
   }
 
-  var EVERY = { fng: 900e3, kronos: 600e3, longshort: 300e3, funding: 300e3, signals: 30e3, chart: 60e3, ta: 60e3, global: 600e3, altseason: 1800e3, halving: 60e3, gas: 30e3, liquidations: 20e3, oi: 300e3, articles: 600e3, label: 30e3, indicators: 60e3, pivots: 300e3, liqmap: 300e3, toptrader: 300e3, taker: 300e3, depth: 20e3, options: 600e3 };
+  var EVERY = { fng: 900e3, kronos: 600e3, longshort: 300e3, funding: 300e3, signals: 30e3, chart: 60e3, ta: 60e3, global: 600e3, altseason: 1800e3, halving: 60e3, gas: 30e3, liquidations: 20e3, oi: 300e3, articles: 600e3, label: 30e3, indicators: 60e3, pivots: 300e3, liqmap: 300e3, toptrader: 300e3, taker: 300e3, depth: 20e3, options: 600e3, whales: 30e3, exflows: 120e3, hlwhales: 120e3, stablecoins: 300e3, traders: 600e3 };
+  // Embed statistics (server/widget-stats.js): one load per widget type per page, and links back to coinpred.com get
+  // ?ref=w-<type> only at the moment they are clicked (the page's own HTML, and so its backlink, stays unchanged).
+  // Only the host name of the embedding page is sent; nothing is stored in the visitor's browser.
+  var counted = {}, OWN_HOST = /(^|\.)coinpred\.com$|^localhost$|^127\./;
+  function countLoad(type) {
+    if (counted[type] || OWN_HOST.test(location.hostname)) return; counted[type] = 1;
+    try { var img = new Image(); img.src = SITE + '/api/widgets/hit?w=' + encodeURIComponent(type) + '&h=' + encodeURIComponent(location.hostname); } catch (e) {}
+  }
+  function tagClicks(el, type) {
+    var tag = function (e) {
+      var path = e.composedPath ? e.composedPath() : [e.target], a = null;
+      for (var i = 0; i < path.length && !a; i++) if (path[i] && path[i].tagName === 'A' && path[i].href) a = path[i];
+      if (!a || a.href.indexOf(SITE + '/') !== 0 || OWN_HOST.test(location.hostname)) return;
+      var orig = a.getAttribute('href');
+      try { var u = new URL(a.href); u.searchParams.set('ref', 'w-' + type); a.setAttribute('href', u.toString()); } catch (x) { return; }
+      setTimeout(function () { a.setAttribute('href', orig); }, 0);
+    };
+    el.addEventListener('click', tag, true); el.addEventListener('auxclick', tag, true);
+  }
   function mount(el) {
     if (el.__cp || !W[el.dataset.widget]) return; el.__cp = 1;
-    var w = new Widget(el); bindCommon(w); w.draw();
+    var w = new Widget(el); bindCommon(w); w.draw(); countLoad(w.type); tagClicks(el, w.type);
     w.timer = setInterval(function () { if (!document.hidden && document.contains(el)) w.draw(); else if (!document.contains(el)) { clearInterval(w.timer); clearInterval(w.state.cd); } }, EVERY[w.type] || 30e3);
     return w;
   }
