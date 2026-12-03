@@ -238,11 +238,16 @@ Yes, see the framework examples. After client-side navigation call `window.Coinp
 
 `src/v1.js` is the full source of the widget script served at `https://coinpred.com/widgets/v1.js`. Issues and pull requests are welcome.
 
-## Disclaimer
+## Disclaimer & terms of use
 
+- The widgets are open source under the MIT license. We publish them to keep technology open and to help build an open internet: anyone may read, use, modify and redistribute the code for free.
 - All widget data is collected from publicly available internet sources and is provided for information only. It may be delayed, incomplete or inaccurate, and nothing here is investment advice or a trading signal.
+- Coinpred provides only the open-source code and a public data API. We do not take part in, review or control any third-party website that embeds the widgets. An embed does not mean that the site has any partnership, agency, licence or endorsement from Coinpred; each site’s operator alone is responsible for its content, products, services and conduct, and Coinpred accepts no liability for them.
+- Do not use the widgets for anything unlawful, including but not limited to gambling, fraud, pyramid schemes, illegal fundraising, or offering financial services without the licences required where you operate, and do not suggest in any way that you are affiliated with Coinpred. Anyone who misuses the widgets bears all consequences.
+- Coinpred may stop serving data to any site that breaks the law or this notice, without prior notice.
 - These widgets and coinpred.com are not intended for users or websites in mainland China. Access to coinpred.com from mainland China is restricted at the network level (Cloudflare). Please do not embed the widgets on sites that serve mainland China users.
 - Comply with the laws and regulations that apply to you and your website.
+- By using, embedding or modifying the widgets you confirm that you have read and accept this notice.
 
 ## More from Coinpred
 
